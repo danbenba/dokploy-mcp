@@ -21,9 +21,13 @@ export default class MetadataController {
     })
   }
 
-  async protectedResource({ response }: HttpContext) {
+  async protectedResource({ request, response }: HttpContext) {
+    // MCP answers on both / and /mcp. RFC 9728 clients (Grok, the MCP SDKs)
+    // check that the advertised resource matches the URL they were given, so
+    // each discovery path describes its own endpoint.
+    const resource = request.url().endsWith('/mcp') ? config.resourceUrl : `${config.publicUrl}/`
     return response.json({
-      resource: config.resourceUrl,
+      resource,
       resource_name: config.brandName,
       authorization_servers: [config.publicUrl],
       scopes_supported: ALL_SCOPES,
@@ -58,7 +62,7 @@ export default class MetadataController {
     return response.json({
       name: config.brandName,
       description:
-        'Model Context Protocol server for Dokploy. Connect Claude or ChatGPT to your own Dokploy panel.',
+        'Model Context Protocol server for Dokploy. Connect Claude, ChatGPT or Grok to your own Dokploy panel.',
       mcp_endpoint: config.resourceUrl,
       authorization_server: config.publicUrl,
       documentation: config.webUrl,

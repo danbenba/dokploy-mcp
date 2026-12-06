@@ -14,10 +14,15 @@ export default class McpAuthMiddleware {
     const header = ctx.request.header('authorization') ?? ''
     const match = /^Bearer\s+(.+)$/i.exec(header.trim())
 
+    // Point each endpoint (/ or /mcp) at the metadata describing that same URL.
+    const metadataPath =
+      ctx.request.url() === '/mcp'
+        ? '/.well-known/oauth-protected-resource/mcp'
+        : '/.well-known/oauth-protected-resource'
     const challenge = (error: string, description: string) => {
       ctx.response.header(
         'WWW-Authenticate',
-        `Bearer realm="${config.brandName}", error="${error}", error_description="${description}", resource_metadata="${config.publicUrl}/.well-known/oauth-protected-resource"`
+        `Bearer realm="${config.brandName}", error="${error}", error_description="${description}", resource_metadata="${config.publicUrl}${metadataPath}"`
       )
       return ctx.response.status(401).json({ error, error_description: description })
     }

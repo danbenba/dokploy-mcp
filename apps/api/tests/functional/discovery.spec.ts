@@ -16,10 +16,37 @@ test.group('discovery metadata', () => {
   })
 
   test('advertises the protected resource per rfc 9728', async ({ client, assert }) => {
-    const response = await client.get('/.well-known/oauth-protected-resource')
+    const response = await client.get('/.well-known/oauth-protected-resource/mcp')
     response.assertStatus(200)
     assert.equal(response.body().resource, config.resourceUrl)
     assert.deepEqual(response.body().authorization_servers, [config.publicUrl])
+  })
+
+  test('describes the root endpoint as its own resource', async ({ client, assert }) => {
+    // Grok rejects a connector at https://host/ whose metadata names https://host/mcp.
+    const response = await client.get('/.well-known/oauth-protected-resource')
+    response.assertStatus(200)
+    assert.equal(response.body().resource, `${config.publicUrl}/`)
+    assert.deepEqual(response.body().authorization_servers, [config.publicUrl])
+  })
+
+  test('each mcp endpoint challenges with the metadata of its own url', async ({
+    client,
+    assert,
+  }) => {
+    for (const [path, metadata] of [
+      ['/', '/.well-known/oauth-protected-resource'],
+      ['/mcp', '/.well-known/oauth-protected-resource/mcp'],
+    ]) {
+      const response = await client
+        .post(path)
+        .json({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+      response.assertStatus(401)
+      assert.include(
+        response.header('www-authenticate') as string,
+        `resource_metadata="${config.publicUrl}${metadata}"`
+      )
+    }
   })
 
   test('answers the mcp suffixed discovery paths clients probe', async ({ client }) => {
