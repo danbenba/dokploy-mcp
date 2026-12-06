@@ -15,6 +15,7 @@ requirements. No client id or secret to configure.
 |---|---|
 | Claude | Settings → Connectors → Add custom connector |
 | ChatGPT | Connectors, or developer mode, depending on the plan |
+| Grok | grok.com → Connectors → New Connector → Custom, OAuth, Client ID left empty (same for Grok Bot) |
 | Cursor, VS Code | One-click links on [dokploy.rest](https://dokploy.rest) |
 | Anything else | Wherever the client takes a remote MCP URL |
 

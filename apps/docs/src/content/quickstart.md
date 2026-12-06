@@ -2,7 +2,7 @@ The fastest path is the hosted connector: nothing to install, no API key to crea
 
 ## 1. Add the connector
 
-Add this URL as a custom connector in Claude, ChatGPT or any client that speaks remote MCP:
+Add this URL as a custom connector in Claude, ChatGPT, Grok or any client that speaks remote MCP:
 
 ```
 https://mcp.dokploy.rest

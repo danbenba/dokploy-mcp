@@ -298,3 +298,71 @@ test.group('flow link invalidation', (group) => {
     again.assertBodyContains({ error: 'used' })
   })
 })
+
+test.group('grok compatibility', (group) => {
+  group.each.setup(() => resetRateLimits())
+
+  const GROK_REDIRECTS = [
+    'cursor://anysphere.cursor-mcp/oauth/callback',
+    'https://www.cursor.com/agents/mcp/oauth/callback',
+    'https://www.cursor.com/bot/mcp/oauth/callback',
+    'https://grok.com/connectors-oauth-exchange-code/',
+    'http://localhost:8787/callback',
+    'http://127.0.0.1:8787/callback',
+  ]
+
+  async function grokFlow(client: any, redirectUri: string) {
+    const registration = await client.post('/oauth/register').json({
+      client_name: 'Grok Bot',
+      redirect_uris: GROK_REDIRECTS,
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
+      scope: 'mcp:use',
+    })
+    registration.assertStatus(201)
+    const clientId = registration.body().client_id as string
+    const response = await client
+      .get(authorizeUrl(clientId, { redirect_uri: redirectUri, scope: 'mcp:use' }))
+      .redirects(0)
+    response.assertStatus(302)
+    return new URL(response.header('location') as string).searchParams.get('flow') as string
+  }
+
+  test('registers every grok callback in one request', async ({ client, assert }) => {
+    const response = await client.post('/oauth/register').json({
+      client_name: 'Grok Bot',
+      redirect_uris: GROK_REDIRECTS,
+      token_endpoint_auth_method: 'none',
+      scope: 'mcp:use',
+    })
+    response.assertStatus(201)
+    assert.deepEqual(response.body().redirect_uris, GROK_REDIRECTS)
+  })
+
+  test('the generic mcp:use scope falls back to the default permissions', async ({
+    client,
+    assert,
+  }) => {
+    const flow = await grokFlow(client, 'https://grok.com/connectors-oauth-exchange-code/')
+    const response = await client.post('/flow/session').json({ flow })
+    response.assertStatus(200)
+    assert.equal(response.body().client.name, 'Grok Bot')
+    assert.deepEqual(response.body().requested_scopes, ['read', 'deploy', 'create'])
+  })
+
+  test('returns to the grok web and grok bot callbacks', async ({ client, assert }) => {
+    for (const redirectUri of [
+      'https://grok.com/connectors-oauth-exchange-code/',
+      'cursor://anysphere.cursor-mcp/oauth/callback',
+      'http://localhost:8787/callback',
+    ]) {
+      const flow = await grokFlow(client, redirectUri)
+      const denied = await client.post('/flow/deny').json({ flow })
+      denied.assertStatus(200)
+      const target = denied.body().redirect_to as string
+      assert.isTrue(target.startsWith(redirectUri), target)
+      assert.include(target, 'state=state-123')
+    }
+  })
+})

@@ -1,7 +1,7 @@
 # Dokploy MCP
 
-Open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude or
-ChatGPT operate the [Dokploy](https://dokploy.com) panel you host yourself.
+Open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude,
+ChatGPT or Grok operate the [Dokploy](https://dokploy.com) panel you host yourself.
 
 Ask for a deployment, a database, a domain or the reason a build failed, in your own words. The
 assistant works through Dokploy's own HTTP API, with the permissions you granted and nothing more.
@@ -44,7 +44,7 @@ a domain points at the container's listen port, databases talk over `dokploy-net
 
 ### 1. Hosted connector
 
-Add `https://mcp.dokploy.rest` as a custom connector in Claude or ChatGPT. You are sent to
+Add `https://mcp.dokploy.rest` as a custom connector in Claude, ChatGPT or Grok. You are sent to
 [dokploy.rest](https://dokploy.rest), you enter the address of **your** panel, sign in, choose the
 organizations and the permissions, and you are back in the assistant. The connector never keeps
 your password: it exchanges it for one API key per selected organization, created on your own
